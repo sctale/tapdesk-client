@@ -426,7 +426,7 @@ class TerminalModel with ChangeNotifier {
     if (success) {
       _terminalOpened = true;
 
-      // TapDesk: 一键关机的命令在这里灌进去，远端 shell 一起来就执行。
+      // TapDesk: 终端式关机（当前未接线，见 tapdesk_power.dart 顶部说明）的钩子。
       unawaited(deliverPendingShutdown(id, sendVirtualKey));
 
       // On reconnect, the server may replay recent output. That replay can include
@@ -633,8 +633,7 @@ class TerminalModel with ChangeNotifier {
   void dispose() {
     if (_disposed) return;
     _disposed = true;
-    // TapDesk: 终端页关了而命令没发出去（权限被拒、连不上），绝不能把关机目标
-    // 留着，否则下次对同一台机器开终端会把它莫名其妙关掉。
+    // TapDesk: 终端式关机（当前未接线）的清理钩子；保留以免恢复接线时漏掉这个坑。
     clearPendingShutdown(id);
     terminal.onOutput = null;
     terminal.onResize = null;

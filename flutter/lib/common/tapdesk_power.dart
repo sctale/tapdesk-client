@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../common.dart';
 import '../consts.dart';
+import 'tapdesk_rules.dart';
 import '../desktop/pages/terminal_connection_manager.dart';
 import '../models/platform_model.dart';
 import '../models/terminal_model.dart';
@@ -15,6 +16,10 @@ import '../models/terminal_model.dart';
 /// 普通画面会话发 OpenTerminal 会因 terminal_user_token 为空被丢弃。所以关机必须
 /// 走终端类型的连接；但终端页只是渲染 xterm，投递命令本身不需要界面，于是这里
 /// 无界面地复用 TerminalModel：连上、灌命令、拆连接。
+///
+/// 当前状态：
+/// - 在用：`shutdownViaCtrlAltDel()` —— 会话底部栏电源键（插入 Ctrl+Alt+Del，打开 Windows 安全屏幕）。
+/// - 未接线：`requestShutdown()` / `startShutdown()` —— 终端式关机，等对端 host 升到 1.5.1 后再恢复调用。
 /// host 端的默认终端。proto 里 `terminal_id` 注释是 "0 for default terminal"，
 /// 而官方 1.4.5 的 host 只给 `service_id` 为空的连接走"一次性终端"，那个终端就是 id 0；
 /// 我们自己编一个 99 没有任何好处，只会让跨版本行为多一个未知量。
@@ -251,14 +256,14 @@ void clearPendingShutdown(String peerId) {
 /// host 回的错误串是英文，家人看不懂；已知的两条换成中文并说清处境，
 /// 其余原样透出（宁可难看，也不要把原因吞掉）。
 String _localizedShutdownReason(String note) {
-  final lower = note.toLowerCase();
-  if (lower.contains('no permission of terminal')) {
-    return translate('remote terminal not allowed');
+  switch (classifyShutdownFailure(note)) {
+    case ShutdownFailure.remoteTerminalNotAllowed:
+      return translate('remote terminal not allowed');
+    case ShutdownFailure.noDesktopUser:
+      return translate('no desktop user signed in');
+    case ShutdownFailure.unknown:
+      return note;
   }
-  if (lower.contains('no active console user')) {
-    return translate('no desktop user signed in');
-  }
-  return note;
 }
 
 /// host 明确不让关机时说出来并立刻收尾 —— 无界面会话没有终端区域能显示失败原因，
