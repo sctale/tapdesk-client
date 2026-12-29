@@ -4,6 +4,20 @@
 `flutter/pubspec.yaml` 的 build 号取 `minor*100 + patch`（0.1.1 → 101），
 经 RustDesk 的映射后 versionCode = `2000 + build`（101 → 2101），保证只增不减、可覆盖安装。
 
+## [0.2.4] - 2026-12-29
+
+### 修复
+- **自适应图标前景层真的换掉了**：0.2.3 只更新了 legacy `mipmap-*/ic_launcher.png`，而 Android 8+ 桌面走 `mipmap-anydpi-v26/ic_launcher.xml` → `drawable-*/ic_launcher_foreground.png`（还是 10-16 的旧四圈图），背景色还是 `#ffffff`。现在 `pubspec.yaml` 的 `flutter_icons` 补齐 `adaptive_icon_background: "#0C2548"` 与 `adaptive_icon_foreground`（新的透明底前景 `build-custom/tapdesk-icon-foreground.png`，图形在安全区），重跑生成器产出 5 个密度的 `drawable-*/ic_launcher_foreground.png`，`colors.xml` 的背景色改为深蓝；删掉废弃的 `mipmap-*/ic_launcher_foreground.png` / `ic_launcher_round.*`（manifest 的 roundIcon 本来就指向 ic_launcher）；`mipmap-anydpi-v26/ic_launcher.xml` 手工补回 `monochrome` 层。通知栏小图标 `ic_stat_logo.png` 也从 RustDesk 的 R 标换成白色剪影。
+- **`.gitignore` 的 `*png` 会挡住新生成的图标**：加了两条否定规则，`drawable-*/ic_launcher_foreground.png` 与 `mipmap-*/*.png` 现在可以被提交。
+
+### 变更
+- 新增 `build-custom/release.py`：从 `CHANGELOG.md` 取本节做 Release notes、校验 APK 的 package/versionCode/versionName/签名（找到 Android build-tools 时）、创建/更新 GitHub Release、拉回 release JSON 核对 asset digest 与本地 SHA-256；`--dry-run` 只打印 notes。
+- `flutter_launcher_icons` 从 `dependencies` 挪到 `dev_dependencies`；`flutter_icons` 裁到只出 Android（不再碰 ios/windows/macos/linux/web，之前每次生成都会报 web/macos 目录缺失并改到不用的平台产物）。
+- 清掉 4 条 analyzer warning（`common.dart` 未用的 `dart:math`；`file_manager_page.dart` 3 处多余 `!`），全量 `flutter analyze` 现在 0 error / 0 warning。
+- `TapDeskTokens` 删掉 10 个零引用字段（只留实际在用的）；⋮ 菜单白名单与关机失败原因分类抽到 `flutter/lib/common/tapdesk_rules.dart` 并加 4 条单测（`flutter/test/tapdesk_rules_test.dart`）。
+- 终端式关机路径在文件头与钩子处标注「当前未接线（等对端 host 升 1.5.1 后恢复）」。
+- README 更新：权限列表（RECORD_AUDIO 已删、CAMERA 来自扫码）、版本号示例、`kTapDeskLite` 说明、换图标必须本地跑生成器的提醒、`release.py` 用法。
+
 ## [0.2.3] - 2026-10-24
 
 ### 修复
