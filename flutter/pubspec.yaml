@@ -94,7 +94,6 @@ dependencies:
   bot_toast: ^4.0.3
   win32: any
   password_strength: ^0.2.0
-  flutter_launcher_icons: ^0.13.1
   flutter_keyboard_visibility: ^5.4.0
   texture_rgba_renderer:
     git:
@@ -124,6 +123,7 @@ dependencies:
 
 dev_dependencies:
   icons_launcher: ^2.0.4
+  flutter_launcher_icons: ^0.13.1
   flutter_test:
     sdk: flutter
   build_runner: ^2.4.6
@@ -136,19 +136,15 @@ dependency_overrides:
   flutter_plugin_android_lifecycle: 2.0.17
 
 # rerun: flutter pub run flutter_launcher_icons
+# 只出 Android。自适应图标要同时给 background（颜色）与 foreground（透明底 PNG，图形放在中间安全区），
+# 否则生成器只改 ic_launcher.png、桌面在 Android 8+ 仍显示旧的 ic_launcher_foreground。
+# 换图后必须本地重跑并把 mipmap-*/ic_launcher.png 与 drawable-*/ic_launcher_foreground.png 一起提交（CI 不跑生成器）。
 flutter_icons:
   image_path: "../build-custom/tapdesk-icon-1024.png"
-  remove_alpha_ios: true
   android: true
-  ios: true
-  windows:
-    generate: true
-  macos:
-    image_path: "../res/mac-icon.png"
-    generate: true
-  linux: true
-  web:
-    generate: true
+  ios: false
+  adaptive_icon_background: "#0C2548"
+  adaptive_icon_foreground: "../build-custom/tapdesk-icon-foreground.png"
 
 # For information on the generic Dart part of this file, see the
 # following page: https://dart.dev/tools/pub/pubspec

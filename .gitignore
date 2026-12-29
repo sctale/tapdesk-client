@@ -15,6 +15,9 @@ src/version.rs
 cert.pfx
 *.bak
 *png
+# 新生成的 Android 图标资源要能被提交（上面的 *png 会挡住新文件）
+!flutter/android/app/src/main/res/drawable-*/ic_launcher_foreground.png
+!flutter/android/app/src/main/res/mipmap-*/*.png
 *svg
 *jpg
 sciter.dll
@@ -68,6 +71,7 @@ build-custom/keys/
 build-custom/out/
 flutter/lib/brand/
 !build-custom/tapdesk-icon-1024.png
+!build-custom/tapdesk-icon-foreground.png
 
 # deliverable, see V-Coding convention: <Project>-v<version>.apk
 /*.apk
