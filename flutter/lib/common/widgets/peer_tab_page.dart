@@ -432,7 +432,9 @@ class _PeerTabPageState extends State<PeerTabPage>
   Widget addSelectionToFav() {
     final model = Provider.of<PeerTabModel>(context);
     return Offstage(
-      offstage:
+      // TapDesk：收藏页签被 kTapDeskLite 关掉后，多选栏也不该再出现这个按钮
+      // （只会写进一个永远看不到的收藏列表）。
+      offstage: !model.isEnabled[PeerTabIndex.fav.index] ||
           model.currentTab != PeerTabIndex.recent.index, // show based on recent
       child: _hoverAction(
         context: context,
