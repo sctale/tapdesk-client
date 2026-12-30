@@ -35,6 +35,29 @@ INSTALL = (
 )
 
 
+def force_utf8_output():
+    # Windows 默认 stdout 是 gbk；--dry-run 打印的 notes 里有 ⋮ 这类字符会直接崩。
+    for stream in (sys.stdout, sys.stderr):
+        try:
+            enc = (stream.encoding or "").lower().replace("-", "")
+            if enc != "utf8":
+                stream.reconfigure(encoding="utf-8", errors="replace")
+        except Exception:
+            pass
+
+
+def check_icon_sources():
+    # flutter_launcher_icons 0.13.1 的 adaptive 模板不带 monochrome，重跑生成器会把这行删掉。
+    xml = os.path.join(ROOT, "flutter", "android", "app", "src", "main", "res",
+                       "mipmap-anydpi-v26", "ic_launcher.xml")
+    if not os.path.isfile(xml):
+        sys.exit("missing %s" % xml)
+    if "<monochrome" not in open(xml, encoding="utf-8").read():
+        sys.exit('ic_launcher.xml has no <monochrome> layer -- flutter_launcher_icons 0.13.1 '
+                 'drops it on regenerate; add <monochrome android:drawable="@drawable/'
+                 'ic_launcher_foreground"/> back before releasing')
+
+
 def run(args, check=True, env=None):
     p = subprocess.run(args, cwd=ROOT, capture_output=True, text=True,
                        encoding="utf-8", errors="replace", env=env)
@@ -107,7 +130,12 @@ def verify_apk(apk, version, build):
 
 def changelog_section(version):
     text = open(os.path.join(ROOT, "CHANGELOG.md"), encoding="utf-8").read()
-    m = re.search(r"(?m)^## \[%s\][^\n]*\n(.*?)(?=^## \[|\Z)" % re.escape(version), text, re.S)
+    m = re.search(
+        r"(?m)^## \[%s\][^\n]*\n(.*?)(?=^## \[(?:Unreleased|[0-9]+\.[0-9]+\.[0-9]+)\]|\Z)"
+        % re.escape(version),
+        text,
+        re.S,
+    )
     if not m:
         sys.exit("CHANGELOG.md has no section for %s" % version)
     body = m.group(1).strip()
@@ -145,6 +173,8 @@ def main():
     ap.add_argument("--dry-run", action="store_true",
                     help="print notes and stop before calling gh")
     args = ap.parse_args()
+    force_utf8_output()
+    check_icon_sources()
 
     version, build = read_version()
     tag = "v" + version
