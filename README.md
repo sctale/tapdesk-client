@@ -19,12 +19,12 @@
 
 ## 与原版的差别：看得见的部分
 
-- **只主控端**。不是删 UI，而是 custom client 的 hard setting `conn-type=outgoing`：主页面不再挂 ServerPage/ChatPage，设置页里的被控段自动隐藏。`AndroidManifest.xml` 只声明 `INTERNET`/`ACCESS_NETWORK_STATE`/`FOREGROUND_SERVICE` 三条权限，`BootReceiver` 与输入服务不再声明；`RECORD_AUDIO` 已在 0.2.0 删除（麦克风只服务聊天/语音通话，那个入口 0.1.1 就没了）。合并后的 APK 里还会看到 `CAMERA`（来自 `qr_code_scanner`，设置页右上角的扫码按钮用）和 AndroidX 自动加的 `DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION`。
+- **只主控端**。不是删 UI，而是 custom client 的 hard setting `conn-type=outgoing`：主页面不再挂 ServerPage/ChatPage，设置页里的被控段自动隐藏。`AndroidManifest.xml` 只声明 `INTERNET`/`ACCESS_NETWORK_STATE`/`FOREGROUND_SERVICE` 三条权限，`BootReceiver` 与输入服务不再声明；`RECORD_AUDIO` 已在 0.1.6 删除（麦克风只服务聊天/语音通话，那个入口 0.1.1 就没了）。合并后的 APK 里还会看到 `CAMERA`（来自 `qr_code_scanner`，设置页右上角的扫码按钮用）和 AndroidX 自动加的 `DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION`。
 - **白标**：`applicationId` = `com.tapdesk.client`（可与官方 App 共存），名称与图标为 TapDesk。注意 Kotlin `namespace` 仍是 `com.carriez.flutter_hbb` —— JNI 和 R 类依赖它，别改。
 - **去掉聊天/语音入口**、会话录制行、账号与地址簿、分组、帮助卡片。
 - **电源键**：会话底部栏点一下 = 给对端**插入 Ctrl+Alt+Del**，在弹出的 Windows 安全屏幕右下角就是电源按钮，可选关机/重启（锁屏状态也能用）。
 - **服务器地址不写进仓库**：在 App 内"设置 → 服务器"手填自建 rustdesk-server；没填时回落公共服务器。
-- **界面按 `kTapDeskLite` 收过一轮**（`flutter/lib/consts.dart` 的编译期常量，改回 `false` 即恢复上游条目）：设置页只留 服务器 / 语言 / 主题 / 保持屏幕常亮 + 关于（版本、构建时间）；首页只留「最近」页签；设备卡片菜单是 连接 / 重命名 / 忘记已存密码 / 移除；会话 ⋮ 只留 显示设置 / 刷新 / 插入 Ctrl+Alt+Del。
+- **界面按 `kTapDeskLite` 收过一轮**（`flutter/lib/consts.dart` 的编译期常量，改回 `false` 即恢复上游条目）：设置页只留 服务器 / 语言 / 主题 / 保持屏幕常亮 / 显示设置（默认视图·画质·编解码）+ 关于（版本、构建时间）；首页只留「最近」页签；设备卡片菜单是 连接 / 重命名 / 忘记已存密码 / 移除；会话 ⋮ 只留 显示设置 / 刷新 / 插入 Ctrl+Alt+Del。
 
 ## 与原版的差别：代码在哪
 
@@ -65,7 +65,7 @@ py -3 build-custom/release.py                                 # 从 CHANGELOG �
 2. 往会话的 ⋮ 菜单加条目之前，先看 `flutter/lib/common/widgets/toolbar.dart` 的 `toolbarControls()`（上游条目就是它带出来的，容易重复），以及 `_getMobileActionMenus()` 这类宿主函数的返回条件——它是"对端是安卓"专用表，给 Windows 对等端返回空表。
 3. **APK 里能 grep 到字符串 ≠ 功能走得通**。协议与连接类型这类语义必须回 Rust 侧读调用链确认，我们为此返工过三次。
 4. `flutter/lib/generated_bridge.dart` 由 CI 每次从 `src/flutter_ffi.rs` 重新生成，仓库里那份（gitignore）是旧的；新增 bind 后本地 `flutter analyze` 报 `undefined_method` 属预期。本机跑不了 `cargo check`，可以用 `rustfmt --edition 2021 --check <文件>` 当语法解析器。
-   **换启动图标同理**：Android 8+ 桌面走自适应图标（`drawable-*/ic_launcher_foreground.png` 叠 `@color/ic_launcher_background`），只换 `build-custom/tapdesk-icon-1024.png` 没用；改完图标要本地跑 `flutter pub run flutter_launcher_icons`（配置在 `pubspec.yaml` 的 `flutter_icons`，含 `adaptive_icon_foreground/background`）并把 `mipmap-*/ic_launcher.png` 与 `drawable-*/ic_launcher_foreground.png` 一起提交，CI 不跑生成器。通知栏小图标 `mipmap-*/ic_stat_logo.png` 生成器不管，要单独换。
+   **换启动图标同理**：Android 8+ 桌面走自适应图标（`drawable-*/ic_launcher_foreground.png` 叠 `@color/ic_launcher_background`），只换 `build-custom/tapdesk-icon-1024.png` 没用；改完图标要本地跑 `flutter pub run flutter_launcher_icons`（配置在 `pubspec.yaml` 的 `flutter_icons`，含 `adaptive_icon_foreground/background`）并把 `mipmap-*/ic_launcher.png` 与 `drawable-*/ic_launcher_foreground.png` 一起提交，CI 不跑生成器。通知栏小图标 `mipmap-*/ic_stat_logo.png` 生成器不管，要单独换。另外 `flutter_launcher_icons` 0.13.1 的模板不带 `<monochrome>`，重跑生成器会把它从 `mipmap-anydpi-v26/ic_launcher.xml` 删掉 —— 重跑后要补回 `<monochrome android:drawable="@drawable/ic_launcher_foreground"/>`；`release.py` 发布前会检查这行，缺了会拒绝发布。
 5. 版本号规则：产品版本 `X.Y.Z` 写在 `flutter/pubspec.yaml`，build 号 = `minor*100 + patch`，经 RustDesk 的映射得到 versionCode = `2000 + build`（0.2.3 → 203 → 2203），只增不减、可覆盖安装。**`Cargo.toml` 里的 1.5.1 是协议版本**，host 用它做功能门控，绝不能跟着改成 0.x。
 
 ## 已知做不到 / 还没做

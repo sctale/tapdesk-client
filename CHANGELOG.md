@@ -4,6 +4,16 @@
 `flutter/pubspec.yaml` 的 build 号取 `minor*100 + patch`（0.1.1 → 101），
 经 RustDesk 的映射后 versionCode = `2000 + build`（101 → 2101），保证只增不减、可覆盖安装。
 
+## [0.2.5] - 2026-12-30
+
+按 pstack interrogate 对抗性审核（4 名审核员，8 条经运行证伪的发现）做的修正，不改功能。
+
+### 修复
+- **多选栏的"添加到收藏"没有跟着收藏页签下线**：`kTapDeskLite` 关掉收藏页签后，首页长按多选仍显示星标按钮，点了会写进一个永远看不到的收藏列表。现在按 `model.isEnabled[PeerTabIndex.fav.index]` 隐藏它（`peer_tab_page.dart`）。
+- `build-custom/release.py` 三处：`--dry-run` 在默认 GBK 的 Windows 终端/重定向下会因 `⋮` 触发 `UnicodeEncodeError` 崩溃，现启动时把 stdout/stderr 重配为 UTF-8（`errors=replace`）；`changelog_section` 之前遇到正文里任何 `## [` 行就静默截断，现在只认下一个版本标题 / `Unreleased` / 文件尾；发布前会检查 `mipmap-anydpi-v26/ic_launcher.xml` 是否还有 `<monochrome>` 层（重跑 `flutter_launcher_icons` 0.13.1 会删掉它）。
+- `flutter/pubspec.lock`：`vector_math` 在 `pubspec.yaml` 是直接依赖、lock 却标 `transitive`，改为 `direct main`。
+- 文档事实修正：README 的「设置页只留 …」补上实际存在的 **显示设置**（默认视图/画质/编解码）一栏；`RECORD_AUDIO` 的删除版本由 0.2.0 更正为 0.1.6；图标一节补上 monochrome 会被生成器删除的提醒。CHANGELOG 0.2.4 的「删掉 10 个零引用字段」更正为 11 个（22 → 11 个 `static const`，另删 2 个 getter）。
+
 ## [0.2.4] - 2026-12-29
 
 ### 修复
@@ -14,7 +24,7 @@
 - 新增 `build-custom/release.py`：从 `CHANGELOG.md` 取本节做 Release notes、校验 APK 的 package/versionCode/versionName/签名（找到 Android build-tools 时）、创建/更新 GitHub Release、拉回 release JSON 核对 asset digest 与本地 SHA-256；`--dry-run` 只打印 notes。
 - `flutter_launcher_icons` 从 `dependencies` 挪到 `dev_dependencies`；`flutter_icons` 裁到只出 Android（不再碰 ios/windows/macos/linux/web，之前每次生成都会报 web/macos 目录缺失并改到不用的平台产物）。
 - 清掉 4 条 analyzer warning（`common.dart` 未用的 `dart:math`；`file_manager_page.dart` 3 处多余 `!`），全量 `flutter analyze` 现在 0 error / 0 warning。
-- `TapDeskTokens` 删掉 10 个零引用字段（只留实际在用的）；⋮ 菜单白名单与关机失败原因分类抽到 `flutter/lib/common/tapdesk_rules.dart` 并加 4 条单测（`flutter/test/tapdesk_rules_test.dart`）。
+- `TapDeskTokens` 删掉 11 个零引用字段（只留实际在用的；另删 2 个未用 getter）；⋮ 菜单白名单与关机失败原因分类抽到 `flutter/lib/common/tapdesk_rules.dart` 并加 4 条单测（`flutter/test/tapdesk_rules_test.dart`）。
 - 终端式关机路径在文件头与钩子处标注「当前未接线（等对端 host 升 1.5.1 后恢复）」。
 - README 更新：权限列表（RECORD_AUDIO 已删、CAMERA 来自扫码）、版本号示例、`kTapDeskLite` 说明、换图标必须本地跑生成器的提醒、`release.py` 用法。
 
